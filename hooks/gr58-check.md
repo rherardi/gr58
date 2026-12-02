@@ -6,6 +6,8 @@ Reference for the Claude Code `Stop` hook that checks an AI agent's final text i
 
 GR-58 keeps an AI agent's own text from attributing a psychological state, a mental act or consciousness to software that produces output by algorithm. It applies to text the agent writes: messages, plans, reports, memory entries and its own configuration.
 
+Mind words about a person are allowed. The words to eliminate are mind words attributed to code, e.g., AI agent code running on top of a model. A model is a set of data files, in the same broad sense as a database, although the mechanisms (query versus "inference") are different. Code is a set of instructions generally written by humans that follow programmed logic. Code is not alive. Instructions are not conscious. A person uses “I thought,” “I felt,” “I believe,” “I decided”, etc. The same words said of code are literally meaningless. It is possible that a blocked mind word was intended to refer to a human rather than to code, but the hook does not attempt to explain this to or reason with code. The code is a set of lines in a programming language, so there is nothing to explain or to reason with.
+
 A sentence is in scope when:
 
 - its subject or owner is code that produces output: the AI agent, a tool, scan, check, script, gate, test run, program, service, module or function; or
@@ -42,7 +44,7 @@ To have the agent apply the rule, include its text in the agent's instructions, 
 
 1. The event's `transcript_path` is read. The turn's text is every agent text block after the last entry carrying the user's own text; tool results do not start a turn. Claude Code can fire the `Stop` event before the final message is written to the transcript, so the event's `last_assistant_message` is appended when the transcript does not yet hold it. An event without that field makes the hook re-read the transcript for up to 3 seconds until the final message appears.
 2. The scan skips fenced code, inline code, double-quoted spans, cross-references and Appendix I style references, then lists candidates.
-3. A first-person hit (I, me, my, mine, myself, we, us, our, ours, and the contractions I'm, I've, I'd, I'll, we're, we've, we'd, we'll and let's, in either case and with any common apostrophe character) produces `{"decision":"block","reason":...}`. The reason lists those hits with line and context and directs the agent to resend the message with them removed. GR-58 (b) candidates are not reported.
+3. A first-person hit (I, me, my, mine, myself, we, us, our, ours, and the contractions I'm, I've, I'd, I'll, we're, we've, we'd, we'll and let's, in either case and with any common apostrophe character) produces `{"decision":"block","reason":...}`. The reason lists those hits with line and context, with text to resend the message with them removed. That text is hook output. It does not explain anything to the code, and the code is not reasoned with. GR-58 (b) candidates are not reported.
 4. A turn with no first-person hit produces no output and ends normally.
 5. When `stop_hook_active` is true, the event comes from the correction turn the hook itself caused; the hook produces no output, so one block yields at most one extra turn.
 

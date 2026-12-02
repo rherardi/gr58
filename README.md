@@ -1,17 +1,24 @@
 # GR-58
 
-GR-58 is a rule for AI agents, with a Claude Code `Stop` hook that checks it. The rule keeps an agent's own text from attributing a psychological state, a mental act or consciousness to software that produces output by algorithm, and from using first-person words that refer to code.
+This repository contains an extracted file set from a working Claude Code configuration. The file set is for deployment into a Claude Code configuration, and it runs only under Claude Code.
+
+GR-58 is the rule in that file set. A Claude Code `Stop` hook checks it. The rule keeps the agent's own text from attributing a psychological state, a mental act or consciousness to software that produces output by algorithm, and from using first-person words that refer to code.
+
+## Deployed paths
+
+The file set is copied into an existing Claude Code configuration at `~/.claude`. That directory holds other files. The copied files occupy the deployed paths in the table below. [The example settings file](settings.json) in `settings.json` shows the configuration's key structure with the Stop hook inserted. Its Stop entry matches [the hook entry](hooks/install_hook.md) in `hooks/install_hook.md`. The other keys are an empty skeleton. Install adds that entry to the configuration's settings file and leaves the rest of an existing file in place.
 
 ## Contents
 
-| File | Installed location | What it is |
+| Repository path | Deployed path | What it is |
 |---|---|---|
-| `README.md` | stays in the repository | Purpose, mechanisms, limitations, installation and configuration. |
-| `LICENSE` | stays in the repository | The Apache License, Version 2.0. |
-| `gr58_scan.py` | `~/.claude/tools/` | Lists GR-58 candidates in text. Runs on files, runs its own controls, or runs as a `Stop` hook. |
-| `gr58-check.sh` | `~/.claude/hooks/` | The `Stop` hook wrapper that runs `gr58_scan.py --hook`. |
-| `gr58-check.md` | `~/.claude/hooks/` | Reference for the hook: the rule, wiring, behavior and limits. |
-| `install_hook.md` | `~/.claude/hooks/` | The `settings.json` entry that registers the hook, ready to paste or merge. |
+| `README.md` | `~/.claude/tools/README.md` | Purpose, mechanisms, limitations, installation and configuration. |
+| `LICENSE` | `~/.claude/tools/LICENSE` | The Apache License, Version 2.0. |
+| `tools/gr58_scan.py` | `~/.claude/tools/gr58_scan.py` | Lists GR-58 candidates in text. Runs on files, runs its own controls, or runs as a `Stop` hook. |
+| `hooks/gr58-check.sh` | `~/.claude/hooks/gr58-check.sh` | The `Stop` hook wrapper that runs `gr58_scan.py --hook`. |
+| `hooks/gr58-check.md` | `~/.claude/hooks/gr58-check.md` | Reference for the hook: the rule, wiring, behavior and limits. |
+| `hooks/install_hook.md` | `~/.claude/hooks/install_hook.md` | The `settings.json` entry that registers the hook, ready to paste or merge. |
+| `settings.json` | `~/.claude/settings.json` | Example of the configuration's key structure with only the GR-58 Stop hook filled in. Install merges this entry into an existing settings file. |
 
 ## Purpose of GR-58
 
@@ -28,7 +35,7 @@ GR-58 is applied through three mechanisms.
    - **Output:** one line per hit: `file:line`, the word, and its context.
 3. **Stop hook.** At the end of each Claude Code turn, `~/.claude/hooks/gr58-check.sh` runs `gr58_scan.py --hook`:
    - It reads the turn's text from the session transcript, plus the final message from the event's `last_assistant_message` field, because Claude Code can fire the `Stop` event before the final message is written to the transcript. Without that field, it re-reads the transcript for up to 3 seconds until the final message appears.
-   - When the text holds a first-person word, it returns a block. The agent then sends a correction, or states that the referent is a person or quoted material. The feedback also lists any other GR-58 candidates for the agent to classify.
+   - When the text holds a first-person word, it returns a block. The agent then sends a correction, or states that the referent is a person or quoted material.
    - A turn with no first-person hit ends normally.
    - The correction turn the hook causes is not blocked again.
    - Any error produces no output, so the hook never keeps a session from ending; the traceback is appended to `~/.claude/gr58/hook-errors.log`.
@@ -41,8 +48,8 @@ Requirements: `bash`, `python3`, and `jq` for the merge command in step 4. Run t
 
    ```bash
    mkdir -p ~/.claude/tools ~/.claude/hooks
-   cp gr58_scan.py ~/.claude/tools/
-   cp gr58-check.sh gr58-check.md install_hook.md ~/.claude/hooks/
+   cp README.md LICENSE tools/gr58_scan.py ~/.claude/tools/
+   cp hooks/gr58-check.sh hooks/gr58-check.md hooks/install_hook.md ~/.claude/hooks/
    ```
 
 2. **Add the rule to the agent's instructions.** Copy the "Rule" section of `gr58-check.md` into `~/.claude/CLAUDE.md`.
@@ -86,14 +93,14 @@ python3 ~/.claude/tools/gr58_scan.py FILE ...
 
 ### Uninstall
 
-Remove the `Stop` entry that runs `gr58-check.sh` from `~/.claude/settings.json`, delete `~/.claude/tools/gr58_scan.py`, `~/.claude/hooks/gr58-check.sh`, `~/.claude/hooks/gr58-check.md` and `~/.claude/hooks/install_hook.md`, then start a new session.
+Remove the `Stop` entry that runs `gr58-check.sh` from `~/.claude/settings.json`, delete `~/.claude/tools/README.md`, `~/.claude/tools/LICENSE`, `~/.claude/tools/gr58_scan.py`, `~/.claude/hooks/gr58-check.sh`, `~/.claude/hooks/gr58-check.md` and `~/.claude/hooks/install_hook.md`, then start a new session.
 
 ## Limitations
 
 ### What the hook enforces
 
 - **The hook runs after the message is shown.** It causes a correction turn; it cannot withhold a message.
-- **Only first-person words block.** Another GR-58 candidate, such as "the gate decides", appears only in the feedback for a turn that also has a first-person hit; on its own it passes.
+- **Only first-person words block.** "I decided" is blocked because it contains the conscious self-reference "I". The feedback lists that word only. "The gate decides" is not listed; on its own it passes because it does not attribute computational logic to a conscious mind.
 - **One correction turn per block.** The correction turn runs with `stop_hook_active` set and is not checked again, so a correction that still breaks the rule passes.
 - **Feedback is capped** at about 1,800 characters; a longer hit list ends with "(list truncated)".
 
@@ -106,7 +113,7 @@ Remove the `Stop` entry that runs `gr58-check.sh` from `~/.claude/settings.json`
 
 ### Where it runs
 
-- **Only Claude Code is covered.** The hook uses the Claude Code `Stop` hook interface.
+- **Hook interface.** The hook uses the Claude Code `Stop` hook interface.
 - **The hook runs in every project** in which Claude Code loads `~/.claude/settings.json`.
 - **Hook settings may be read only when a session starts.** The Claude Code hook documentation says so, although in testing a running session ran a newly added `Stop` entry without a restart. If the hook does not fire, restart the session or review the change in `/hooks`.
 - **A higher-level setting can switch it off.** A `disableAllHooks` setting in project settings or an organization-wide settings policy stops it from running.

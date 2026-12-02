@@ -1,0 +1,27 @@
+{
+  "includeGitInstructions": null,
+  "permissions": {
+    "allow": [],
+    "deny": []
+  },
+  "model": null,
+  "skillOverrides": {},
+  "deniedMcpServers": [],
+  "hooks": {
+    "PreToolUse": [],
+    "SessionStart": [],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/gr58-check.sh\""
+          }
+        ]
+      }
+    ]
+  },
+  "enableArtifact": null,
+  "modelSettings": {},
+  "theme": null
+}
