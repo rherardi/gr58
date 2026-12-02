@@ -70,7 +70,17 @@ XREF_RE = re.compile(
     r"\b[Ss]ee\s+(?:below|above|also|the next|[RDQCP]-?\d|section|§|Appendix|Verification|Purpose"
     r"|[A-Z][\w.-]*\.md|\*|\[|\()"
 )
-ROMAN_I_RE = re.compile(r"Appendix[ \t]+I\b|\bI\.\d|\bI/O\b|\(I\)|\|[ \t]*I[ \t]*\||(?:^|[ \t])I(?=[ \t]+key\b)", re.M)
+# A capital I is a Roman numeral, not the pronoun, when a label noun and one space precede it ("Appendix I",
+# "Phase I", "Type I"); case-insensitive. Each label is its own fixed-width lookbehind, so only the "I" is
+# blanked and the label stays for XREF_RE ("See Appendix I"); clean() therefore applies this pattern first.
+# Known false negatives, accepted because a false negative costs less than a false positive (a false block
+# forces a needless correction turn): a pronoun right after a label ("Appendix I ran") is skipped. Known false
+# positives: two spaces or a tab after the label, or a label not listed here.
+LABEL_I = (r"(?i:(?<=Appendix )|(?<=Annex )|(?<=Part )|(?<=Chapter )|(?<=Section )|(?<=Volume )"
+           r"|(?<=Book )|(?<=Article )|(?<=Title )|(?<=Schedule )|(?<=Exhibit )|(?<=Table )"
+           r"|(?<=Figure )|(?<=Phase )|(?<=Stage )|(?<=Tier )|(?<=Level )|(?<=Type )|(?<=Class )"
+           r"|(?<=Grade )|(?<=Category ))I\b")
+ROMAN_I_RE = re.compile(LABEL_I + r"|\bI\.\d|\bI/O\b|\(I\)|\|[ \t]*I[ \t]*\||(?:^|[ \t])I(?=[ \t]+key\b)", re.M)
 # A GR-58 rule definition: "GR-58 [KIND] TITLE" in a plain-text rule file, "## GR-58 [KIND] TITLE" in Markdown.
 GR58_START_RE = re.compile(r"^(?:## )?GR-58 \[")
 
@@ -108,7 +118,7 @@ def skip_gr58(text):
 def clean(text):
     """Remove every span the scan skips, keeping line numbers; called once per file before matching."""
     text = skip_gr58(FENCE_RE.sub(blank, text))
-    for pattern in (INLINE_CODE_RE, QUOTE_RE, XREF_RE, ROMAN_I_RE):
+    for pattern in (INLINE_CODE_RE, QUOTE_RE, ROMAN_I_RE, XREF_RE):   # ROMAN_I_RE needs the label XREF_RE blanks
         text = pattern.sub(blank, text)
     return text
 
@@ -176,7 +186,8 @@ TRIGGER: writing a sentence; for example a choice made, before deciding.
 The user's request reads "OK, let's use
 the shorter form," quoted across a line break.
 The SDK I/O path and the region us-east-1 are unaffected.
-The tool’s output, the usersʼ list and the item´s id are unaffected."""
+The tool’s output, the usersʼ list and the item´s id are unaffected.
+See Appendix I for details; Phase I and Type I are listed in Part I."""
 
 
 def self_test():
